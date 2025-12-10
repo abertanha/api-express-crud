@@ -1,4 +1,4 @@
-import { scryptSync } from 'node:crypto'
+import { timingSafeEqual, scryptSync } from 'node:crypto'
 import { throwlhos } from '../../globals/Throwlhos.ts'
 import { RefreshTokenRepository } from '../../models/RefreshToken/RefreshTokenRepository.ts'
 import { UserRepository } from '../../models/User/UserRepository.ts'
@@ -212,10 +212,13 @@ export class AuthService {
     };
   }
 
-  private validatePassword (plainPassword: string, hashedPassword: string) {
+  private validatePassword (plainPassword: string, hashedPassword: string): boolean {
     const [salt, storedHash] = hashedPassword.split('.');
-    const hash = scryptSync(plainPassword, salt, 32) as Buffer;
+    const computedHash = scryptSync(plainPassword, salt, 32);
+    const storedBuffer = Buffer.from(storedHash, 'hex');
 
-    return storedHash === hash.toString('hex')
+    if (storedBuffer.length !== computedHash.length) return false 
+    
+    return timingSafeEqual(storedBuffer, computedHash)
   }
 }
